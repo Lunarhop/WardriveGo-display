@@ -77,7 +77,8 @@ class MainActivity : Activity() {
     private fun requestPerms() {
         val want = mutableListOf(
             Manifest.permission.BLUETOOTH_SCAN,
-            Manifest.permission.BLUETOOTH_CONNECT
+            Manifest.permission.BLUETOOTH_CONNECT,
+            Manifest.permission.ACCESS_FINE_LOCATION
         )
         if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS)
         val missing = want.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }

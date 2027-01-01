@@ -117,7 +117,7 @@ async function pollRelay() {
       if (Array.isArray(d.recent)) recent = d.recent;
       if (Array.isArray(d.boards) && d.boards.length) BOARDS = d.boards;
       const gps = $('gps');
-      gps.textContent = d.gps ? 'GPS LOCK' : 'NO GPS';
+      gps.textContent = d.gps ? ('GPS LOCK' + (d.speed_mph != null ? ' · ' + d.speed_mph + ' MPH' : '')) : 'NO GPS';
       gps.className = 'pill ' + (d.gps ? 'ok' : 'bad');
       const linked = BOARDS.filter(b => b.ok).length;
       const bp = $('boards');

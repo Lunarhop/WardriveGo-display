@@ -23,6 +23,10 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.ParcelUuid
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.SystemClock
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -43,18 +47,28 @@ class RelayService : Service() {
     private var gatt: BluetoothGatt? = null
     private var scanning = false
     @Volatile private var running = false
+    @Volatile private var lastFix: Location? = null
+    @Volatile private var lastFixAtMs: Long = 0
+    private val locationListener = LocationListener { loc ->
+        lastFix = loc; lastFixAtMs = SystemClock.elapsedRealtime()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         running = true
         startForeground(1, notification("searching for Zero…"))
+        try {
+            val lm = getSystemService(LocationManager::class.java)
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0f, locationListener)
+        } catch (_: Exception) {}
         startScan()
         return START_STICKY
     }
 
     override fun onDestroy() {
         running = false
+        try { getSystemService(LocationManager::class.java).removeUpdates(locationListener) } catch (_: Exception) {}
         stopScan()
         gatt?.close(); gatt = null
         statusLine = "stopped"
@@ -165,6 +179,13 @@ class RelayService : Service() {
         io.execute {
             try {
                 val obj = JSONObject(json) // validate before posting
+                // Phone owns GPS: inject fix state + speed, never coordinates.
+                val fixAgeMs = SystemClock.elapsedRealtime() - lastFixAtMs
+                val hasFix = lastFix != null && fixAgeMs < 10000
+                obj.put("gps", hasFix)
+                if (hasFix && lastFix!!.hasSpeed()) {
+                    obj.put("speed_mph", Math.round(lastFix!!.speed * 2.23694))
+                }
                 val prefs = getSharedPreferences("companion", Context.MODE_PRIVATE)
                 val url = prefs.getString("url", "https://wardrive.lunarhop.space/status")!!
                 val token = prefs.getString("token", "")!!
@@ -175,7 +196,7 @@ class RelayService : Service() {
                 conn.doOutput = true
                 conn.setRequestProperty("Content-Type", "application/json")
                 conn.setRequestProperty("Authorization", "Bearer $token")
-                conn.outputStream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                conn.outputStream.use { it.write(obj.toString().toByteArray(Charsets.UTF_8)) }
                 val code = conn.responseCode
                 val count = obj.optInt("count", -1)
                 handler.post {

@@ -74,7 +74,8 @@ document.querySelector('.nav-btn').focus();
 const params = new URLSearchParams(location.search);
 const TARGETS = [
   { label: 'cp0 Serve status.json', url: 'https://cp0.tail031d66.ts.net/status.json' },
-  { label: 'cp0 tailnet https IP', url: 'https://100.79.90.67/' },
+  { label: 'public control example.com', url: 'https://example.com/' },
+  { label: 'same-origin app.js', url: 'app.js' },
 ];
 if (params.get('probe')) TARGETS.unshift({ label: 'custom probe URL', url: params.get('probe') });
 

@@ -4,6 +4,7 @@
 const $ = id => document.getElementById(id);
 const start = Date.now();
 let alertData = null;
+let alertShownFor = null;
 let count = 0, bt = 0, recent = [], live = false, liveRate = null, liveElapsed = null, gpsOk = false;
 let BOARDS = [];
 
@@ -152,7 +153,6 @@ pollRelay();
 // ---- Drive-watch alert overlay (Flock/ALPR/Axon/etc from Quartermaster) ----
 const ALERT_ICONS = { flock:'📷', alpr:'📷', camera:'📷', ring:'🔔', axon:'🚔',
   glasses:'🕶️', drone:'🛸', skimmer:'💳', airtag:'📍', raven:'📡' };
-let alertShownFor = null;
 function renderAlert() {
   const a = live ? alertData : null;
   const screen = $('screen-alert');

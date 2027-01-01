@@ -83,6 +83,11 @@ class RelayService : Service() {
 
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
+            // Zero advertises only the WardriveESP bridge UUID (two 128-bit
+            // UUIDs overflow the advertisement); match by name, then find
+            // the status service during GATT discovery.
+            val name = result.scanRecord?.deviceName ?: result.device.name ?: return
+            if (!name.startsWith("WardriveESP-")) return
             stopScan()
             setStatus("found ${result.device.name ?: result.device.address}, connecting…")
             gatt = result.device.connectGatt(this@RelayService, false, gattCallback)
@@ -100,10 +105,9 @@ class RelayService : Service() {
         if (scanning) return
         scanning = true
         setStatus("searching for Zero (wardrive status service)…")
-        val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE_UUID)).build()
         val settings = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-        scanner.startScan(listOf(filter), settings, scanCallback)
+        scanner.startScan(null, settings, scanCallback)
     }
 
     private fun stopScan() {

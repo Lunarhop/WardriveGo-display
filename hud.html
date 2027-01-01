@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="meta-wearables-domain-verification" content="v1:09e1953d9a7ceb6c7a6d6f34eb36570f">
+<title>WardriveGo Display</title>
+<link rel="stylesheet" href="styles.css?v=1798846565">
+</head>
+<body>
+<main>
+  <header>
+    <span id="title">WARDRIVE</span>
+    <span id="sim-badge">NOT CONNECTED</span>
+    <span id="clock">--:--</span>
+  </header>
+
+  <section id="screen-hud" class="screen active">
+    <div id="count">0</div>
+    <div class="count-label">networks this run</div>
+    <div class="row">
+      <div class="stat"><div class="stat-value" id="rate">0</div><div class="stat-label">per min</div></div>
+      <div class="stat"><div class="stat-value" id="bt-count">0</div><div class="stat-label">bluetooth</div></div>
+      <div class="stat"><div class="stat-value" id="elapsed">0:00</div><div class="stat-label">elapsed</div></div>
+    </div>
+    <div class="row status-row">
+      <span id="gps" class="pill ok">GPS LOCK</span>
+      <span id="boards" class="pill ok">BOARDS 3/3</span>
+    </div>
+    <div id="alert"></div>
+    <div id="last-seen">—</div>
+  </section>
+
+  <section id="screen-alert" class="screen">
+    <div id="alert-icon">📷</div>
+    <div id="alert-title">ALERT</div>
+    <div id="alert-detail">—</div>
+    <div id="alert-rssi"></div>
+  </section>
+
+  <section id="screen-recent" class="screen">
+    <div class="screen-title">RECENT</div>
+    <ul id="recent-list"></ul>
+  </section>
+
+  <section id="screen-boards" class="screen">
+    <div class="screen-title">BOARDS</div>
+    <ul id="board-list"></ul>
+  </section>
+
+  <section id="screen-probe" class="screen">
+    <div class="screen-title">ZERO REACHABILITY</div>
+    <div id="probe-status">not run yet</div>
+    <ul id="probe-list"></ul>
+    <div class="probe-note">live relay data; probe lines are diagnostics</div>
+  </section>
+
+  <nav>
+    <button data-screen="screen-hud" class="nav-btn active">HUD</button>
+    <button data-screen="screen-recent" class="nav-btn">Recent</button>
+    <button data-screen="screen-boards" class="nav-btn">Boards</button>
+    <button data-screen="screen-probe" class="nav-btn">Probe</button>
+  </nav>
+  <div class="hint">swipe = move · pinch = select</div>
+</main>
+<script src="app.js?v=1798846565"></script>
+</body>
+</html>

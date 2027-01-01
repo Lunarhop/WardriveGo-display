@@ -74,7 +74,8 @@ document.querySelector('.nav-btn').focus();
 const params = new URLSearchParams(location.search);
 const TARGETS = [
   { label: 'cp0 Serve status.json', url: 'https://cp0.tail031d66.ts.net/status.json' },
-  { label: 'public control example.com', url: 'https://example.com/' },
+  { label: 'cp0 Serve no-cors', url: 'https://cp0.tail031d66.ts.net/status.json', noCors: true },
+  { label: 'public control example.com', url: 'https://example.com/', noCors: true },
   { label: 'same-origin app.js', url: 'app.js' },
 ];
 if (params.get('probe')) TARGETS.unshift({ label: 'custom probe URL', url: params.get('probe') });
@@ -84,7 +85,7 @@ async function probeOne(t) {
   try {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 4000);
-    const res = await fetch(t.url, { signal: ctl.signal, cache: 'no-store' });
+    const res = await fetch(t.url, { signal: ctl.signal, cache: 'no-store', mode: t.noCors ? 'no-cors' : 'cors' });
     clearTimeout(timer);
     return { ...t, ok: true, detail: 'HTTP ' + res.status + ' · ' + (Date.now() - t0) + 'ms' };
   } catch (e) {

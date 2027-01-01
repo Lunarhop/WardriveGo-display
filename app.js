@@ -3,6 +3,7 @@
 
 const $ = id => document.getElementById(id);
 const start = Date.now();
+let alertData = null;
 let count = 0, bt = 0, recent = [], live = false, liveRate = null, liveElapsed = null, gpsOk = false;
 let BOARDS = [];
 
@@ -39,6 +40,7 @@ function render() {
   else if (down) { alertEl.textContent = '⚠ ' + down + ' BOARD DOWN'; alertEl.className = 'warn'; }
   else if (liveRate === 0) { alertEl.textContent = '⚠ NO NEW NETWORKS — SCANNING?'; alertEl.className = 'warn'; }
   else { alertEl.textContent = '✓ READY'; alertEl.className = 'good'; }
+  renderAlert();
   $('board-list').innerHTML = BOARDS.map(b =>
     '<li><span>' + b.name + '</span><span class="band">' + b.band + '</span><span class="' + (b.ok ? 'probe-ok' : 'probe-fail') + '">' + (b.ok ? 'LINKED' : 'DOWN') + '</span></li>').join('');
 }
@@ -123,6 +125,7 @@ async function pollRelay() {
       liveRate = d.rate != null ? d.rate : null;
       liveElapsed = d.elapsed_s != null ? d.elapsed_s : null;
       if (Array.isArray(d.recent)) recent = d.recent;
+      alertData = (d.alert && typeof d.alert === 'object') ? d.alert : null;
       if (Array.isArray(d.boards) && d.boards.length) BOARDS = d.boards;
       gpsOk = !!d.gps;
       const gps = $('gps');
@@ -133,12 +136,43 @@ async function pollRelay() {
       bp.textContent = 'BOARDS ' + linked + '/' + BOARDS.length;
       bp.className = 'pill ' + (linked === BOARDS.length ? 'ok' : 'bad');
     } else {
-      live = false;
+      live = false; alertData = null;
     }
   } catch (e) {
-    live = false;
+    live = false; alertData = null;
   }
   render();
 }
 setInterval(pollRelay, 2000);
 pollRelay();
+
+// ---- Drive-watch alert overlay (Flock/ALPR/Axon/etc from Quartermaster) ----
+const ALERT_ICONS = { flock:'📷', alpr:'📷', camera:'📷', ring:'🔔', axon:'🚔',
+  glasses:'🕶️', drone:'🛸', skimmer:'💳', airtag:'📍', raven:'📡' };
+let alertShownFor = null;
+function renderAlert() {
+  const a = live ? alertData : null;
+  const screen = $('screen-alert');
+  if (!a || !a.category) {
+    if (alertShownFor) {
+      alertShownFor = null;
+      document.body.classList.remove('alerting');
+      document.querySelectorAll('.screen').forEach(x => x.classList.remove('active'));
+      $('screen-hud').classList.add('active');
+    }
+    return;
+  }
+  const key = a.category + ':' + (a.label || '') + ':' + a.fold;
+  if (alertShownFor !== key) {
+    alertShownFor = key;
+    $('alert-icon').textContent = ALERT_ICONS[a.category] || '⚠️';
+    $('alert-title').textContent = (a.summary ? a.fold + ' ALERTS' :
+      (a.label || a.category).toUpperCase()) + (a.fold > 1 && !a.summary ? ' ×' + a.fold : '');
+    $('alert-detail').textContent = a.summary && a.kinds ? a.kinds.join(' · ') :
+      (a.category.toUpperCase() + (a.confidence ? ' · ' + a.confidence + ' confidence' : ''));
+    document.querySelectorAll('.screen').forEach(x => x.classList.remove('active'));
+    screen.classList.add('active');
+    document.body.classList.add('alerting');
+  }
+  $('alert-rssi').textContent = a.rssi != null ? a.rssi + ' dBm' : '';
+}

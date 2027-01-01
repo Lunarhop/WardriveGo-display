@@ -49,3 +49,10 @@ nav { display: flex; gap: 12px; margin-top: 14px; }
 #alert.warn { color:#ffb300; }
 #alert.bad { color:#ff5252; }
 #alert.good { color:#69f0ae; }
+
+#screen-alert { text-align:center; }
+#alert-icon { font-size:110px; line-height:1.1; }
+#alert-title { font-size:64px; font-weight:900; color:#ff5252; }
+#alert-detail { font-size:34px; color:#fff; margin-top:10px; }
+#alert-rssi { font-size:30px; color:#ffb300; margin-top:8px; }
+body.alerting { background:#2a0000; }

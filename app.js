@@ -33,7 +33,7 @@ function render() {
   $('recent-list').innerHTML = recent.slice(0, 7).map(r =>
     '<li><span>' + r.ssid + '</span><span class="band">' + r.band + '</span><span class="rssi">' + r.rssi + '</span></li>').join('');
   // Pre-drive / in-drive alerts: one line, worst problem first.
-  const alertEl = $('alert');
+  const alertEl = $('alert'); if (!alertEl) { $('board-list').innerHTML=''; return; }
   const down = BOARDS.filter(b => !b.ok).length;
   if (!live) { alertEl.textContent = '⚠ START COMPANION + SHARING'; alertEl.className = 'bad'; }
   else if (!gpsOk) { alertEl.textContent = '⚠ NO GPS FIX — WAIT BEFORE DRIVING'; alertEl.className = 'warn'; }
@@ -135,11 +135,14 @@ async function pollRelay() {
       const bp = $('boards');
       bp.textContent = 'BOARDS ' + linked + '/' + BOARDS.length;
       bp.className = 'pill ' + (linked === BOARDS.length ? 'ok' : 'bad');
+      $('probe-status').textContent = 'relay OK count=' + d.count + ' age=' + d.age_s;
     } else {
       live = false; alertData = null;
+      $('probe-status').textContent = 'relay stale/no data age=' + (d && d.age_s);
     }
   } catch (e) {
     live = false; alertData = null;
+    $('probe-status').textContent = 'relay fetch failed: ' + e.name;
   }
   render();
 }

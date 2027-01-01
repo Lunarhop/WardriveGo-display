@@ -1,5 +1,6 @@
 // WardriveGo Display HUD — live relay data only; NOT CONNECTED when stale.
 'use strict';
+const HUD_VERSION = 1798847124;
 
 const $ = id => document.getElementById(id);
 const start = Date.now();
@@ -179,3 +180,17 @@ function renderAlert() {
   }
   $('alert-rssi').textContent = a.rssi != null ? a.rssi + ' dBm' : '';
 }
+
+// Self-update: if a newer HUD is published, reload once with a fresh URL
+// so the glasses webview cache can never strand us on old code again.
+async function checkVersion() {
+  try {
+    const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const d = await res.json();
+    if (d && d.version > HUD_VERSION && !location.search.includes('v=' + d.version)) {
+      location.replace(location.pathname + '?v=' + d.version);
+    }
+  } catch (e) { /* offline: keep running current version */ }
+}
+setInterval(checkVersion, 60000);
+checkVersion();

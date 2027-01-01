@@ -1,41 +1,113 @@
-const clockEl = document.getElementById('clock');
-const dateEl = document.getElementById('date');
-const epochEl = document.getElementById('epoch');
-const countEl = document.getElementById('count');
-let count = 0;
+// WardriveGo Display — Phase 0 HUD shell (simulated data) + Zero reachability probe.
+// Real data replaces simulate() in Phase 1; the probe decides the transport.
+'use strict';
 
-function tick() {
-  const now = new Date();
-  clockEl.textContent = now.toLocaleTimeString('en-US', { hour12: false });
-  dateEl.textContent = now.toLocaleDateString('en-US', {
-    weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
-  });
-  epochEl.textContent = 'epoch ' + Math.floor(now.getTime() / 1000);
+const $ = id => document.getElementById(id);
+const start = Date.now();
+let count = 0, bt = 0, recent = [];
+const SSIDS = ['NETGEAR-5G','xfinitywifi','ATT-WIFI-4821','HomeSweetHome','Linksys_2.4','TP-Link_9A3F','ORBI77','Fios-88231','SpectrumSetup-41','MySpectrumWiFi5G','BELL-204','Starlink'];
+const BOARDS = [
+  { name: 'Zero host (Quartermaster)', band: '2.4+BT', ok: true },
+  { name: 'Seeed XIAO C5 (USB)', band: '2.4/5', ok: true },
+  { name: 'T-Watch Ultra', band: '2.4', ok: true },
+];
+
+function fmtElapsed(ms) {
+  const s = Math.floor(ms / 1000);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 }
-tick();
-setInterval(tick, 250);
 
-document.getElementById('tap').addEventListener('click', () => {
-  count += 1;
-  countEl.textContent = count;
-});
-document.getElementById('reset').addEventListener('click', () => {
-  count = 0;
-  countEl.textContent = count;
-});
-
-// Neural Band gestures arrive as D-pad keys: arrows move focus, Enter selects.
-const buttons = [...document.querySelectorAll('button')];
-document.addEventListener('keydown', (e) => {
-  const i = buttons.indexOf(document.activeElement);
-  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-    e.preventDefault();
-    buttons[(i + 1) % buttons.length].focus();
-  } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-    e.preventDefault();
-    buttons[(i - 1 + buttons.length) % buttons.length].focus();
-  } else if (e.key === 'Enter' && i >= 0) {
-    e.preventDefault();
-    buttons[i].click();
+function render() {
+  const now = new Date();
+  $('clock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  $('count').textContent = count.toLocaleString();
+  $('bt-count').textContent = bt.toLocaleString();
+  $('elapsed').textContent = fmtElapsed(Date.now() - start);
+  const mins = Math.max((Date.now() - start) / 60000, 0.1);
+  $('rate').textContent = Math.round(count / mins);
+  if (recent.length) {
+    const r = recent[0];
+    $('last-seen').textContent = r.ssid + ' · ' + r.band + ' · ' + r.rssi + ' dBm';
   }
+  $('recent-list').innerHTML = recent.slice(0, 7).map(r =>
+    '<li><span>' + r.ssid + '</span><span class="band">' + r.band + '</span><span class="rssi">' + r.rssi + '</span></li>').join('');
+  $('board-list').innerHTML = BOARDS.map(b =>
+    '<li><span>' + b.name + '</span><span class="band">' + b.band + '</span><span class="' + (b.ok ? 'probe-ok' : 'probe-fail') + '">' + (b.ok ? 'LINKED' : 'DOWN') + '</span></li>').join('');
+}
+
+// Simulated drive: bursts like passing a subdivision, lulls like open road.
+function simulate() {
+  const burst = Math.random() < 0.35;
+  const n = burst ? 2 + Math.floor(Math.random() * 6) : (Math.random() < 0.5 ? 1 : 0);
+  for (let i = 0; i < n; i++) {
+    count++;
+    recent.unshift({
+      ssid: SSIDS[Math.floor(Math.random() * SSIDS.length)],
+      band: Math.random() < 0.55 ? '5G' : '2.4G',
+      rssi: -40 - Math.floor(Math.random() * 50),
+    });
+  }
+  if (Math.random() < 0.4) bt++;
+  recent = recent.slice(0, 12);
+  render();
+}
+setInterval(simulate, 2000);
+render();
+
+// Screen navigation: buttons take focus; Neural Band swipe moves focus, pinch clicks.
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    $(btn.dataset.screen).classList.add('active');
+    btn.classList.add('active');
+    if (btn.dataset.screen === 'screen-probe') runProbe();
+  });
 });
+document.querySelector('.nav-btn').focus();
+
+// ---- Reachability probe ----
+// Question: can this HTTPS page, rendered through the phone, fetch the Zero?
+// Targets: cp0 tailnet IP over https (cert will mismatch — a TLS error still
+// proves reachability), plain http (mixed-content will likely block it — that
+// block is itself the answer), and ?probe=<url> override for Tailscale Serve names.
+const params = new URLSearchParams(location.search);
+const TARGETS = [
+  { label: 'cp0 tailnet https', url: 'https://100.79.90.67/' },
+  { label: 'cp0 tailnet http:8080', url: 'http://100.79.90.67:8080/' },
+];
+if (params.get('probe')) TARGETS.unshift({ label: 'custom probe URL', url: params.get('probe') });
+
+async function probeOne(t) {
+  const t0 = Date.now();
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 4000);
+    const res = await fetch(t.url, { signal: ctl.signal, cache: 'no-store' });
+    clearTimeout(timer);
+    return { ...t, ok: true, detail: 'HTTP ' + res.status + ' · ' + (Date.now() - t0) + 'ms' };
+  } catch (e) {
+    const ms = Date.now() - t0;
+    const why = e.name === 'AbortError' ? 'timeout 4s' : 'blocked/unreachable';
+    return { ...t, ok: false, detail: why + ' · ' + ms + 'ms' };
+  }
+}
+
+let probing = false;
+async function runProbe() {
+  if (probing) return;
+  probing = true;
+  $('probe-status').textContent = 'probing… online=' + navigator.onLine;
+  const results = [];
+  for (const t of TARGETS) results.push(await probeOne(t));
+  $('probe-list').innerHTML = results.map(r =>
+    '<li><span>' + r.label + '</span><span class="' + (r.ok ? 'probe-ok' : 'probe-fail') + '">' +
+    (r.ok ? 'OK ' : 'FAIL ') + r.detail + '</span></li>').join('');
+  const anyOk = results.some(r => r.ok);
+  $('probe-status').textContent = anyOk
+    ? 'ZERO REACHABLE — live data path exists'
+    : 'zero not reachable from lens (yet)';
+  probing = false;
+}
+// Probe once at load too, so the answer is waiting on the Probe screen.
+runProbe();

@@ -1,16 +1,10 @@
-// WardriveGo Display — Phase 0 HUD shell (simulated data) + Zero reachability probe.
-// Real data replaces simulate() in Phase 1; the probe decides the transport.
+// WardriveGo Display HUD — live relay data only; NOT CONNECTED when stale.
 'use strict';
 
 const $ = id => document.getElementById(id);
 const start = Date.now();
 let count = 0, bt = 0, recent = [], live = false, liveRate = null, liveElapsed = null;
-const SSIDS = ['NETGEAR-5G','xfinitywifi','ATT-WIFI-4821','HomeSweetHome','Linksys_2.4','TP-Link_9A3F','ORBI77','Fios-88231','SpectrumSetup-41','MySpectrumWiFi5G','BELL-204','Starlink'];
-let BOARDS = [
-  { name: 'Zero host (Quartermaster)', band: '2.4+BT', ok: true },
-  { name: 'Seeed XIAO C5 (USB)', band: '2.4/5', ok: true },
-  { name: 'T-Watch Ultra', band: '2.4', ok: true },
-];
+let BOARDS = [];
 
 function fmtElapsed(ms) {
   const s = Math.floor(ms / 1000);
@@ -20,15 +14,18 @@ function fmtElapsed(ms) {
 function render() {
   const now = new Date();
   $('clock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  $('count').textContent = count.toLocaleString();
-  $('bt-count').textContent = bt.toLocaleString();
-  $('elapsed').textContent = liveElapsed != null ? fmtElapsed(liveElapsed * 1000) : fmtElapsed(Date.now() - start);
-  const mins = Math.max((Date.now() - start) / 60000, 0.1);
-  $('rate').textContent = liveRate != null ? liveRate : Math.round(count / mins);
+  $('count').textContent = live ? count.toLocaleString() : '—';
+  $('bt-count').textContent = live ? bt.toLocaleString() : '—';
+  $('elapsed').textContent = live && liveElapsed != null ? fmtElapsed(liveElapsed * 1000) : '—';
+  $('rate').textContent = live && liveRate != null ? liveRate : '—';
   const badge = $('sim-badge');
-  badge.textContent = live ? 'LIVE' : 'SIM';
-  badge.style.background = live ? '#69f0ae' : '#ff9100';
-  if (recent.length) {
+  badge.textContent = live ? 'LIVE' : 'NOT CONNECTED';
+  badge.style.background = live ? '#69f0ae' : '#ff5252';
+  if (!live) {
+    $('last-seen').textContent = 'waiting for Zero via companion…';
+    $('gps').textContent = 'NO GPS'; $('gps').className = 'pill bad';
+    $('boards').textContent = 'BOARDS —'; $('boards').className = 'pill bad';
+  } else if (recent.length) {
     const r = recent[0];
     $('last-seen').textContent = r.ssid + ' · ' + r.band + ' · ' + r.rssi + ' dBm';
   }
@@ -38,24 +35,7 @@ function render() {
     '<li><span>' + b.name + '</span><span class="band">' + b.band + '</span><span class="' + (b.ok ? 'probe-ok' : 'probe-fail') + '">' + (b.ok ? 'LINKED' : 'DOWN') + '</span></li>').join('');
 }
 
-// Simulated drive: bursts like passing a subdivision, lulls like open road.
-function simulate() {
-  if (live) { render(); return; }
-  const burst = Math.random() < 0.35;
-  const n = burst ? 2 + Math.floor(Math.random() * 6) : (Math.random() < 0.5 ? 1 : 0);
-  for (let i = 0; i < n; i++) {
-    count++;
-    recent.unshift({
-      ssid: SSIDS[Math.floor(Math.random() * SSIDS.length)],
-      band: Math.random() < 0.55 ? '5G' : '2.4G',
-      rssi: -40 - Math.floor(Math.random() * 50),
-    });
-  }
-  if (Math.random() < 0.4) bt++;
-  recent = recent.slice(0, 12);
-  render();
-}
-setInterval(simulate, 2000);
+setInterval(render, 2000);
 render();
 
 // Screen navigation: buttons take focus; Neural Band swipe moves focus, pinch clicks.

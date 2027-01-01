@@ -3,7 +3,7 @@
 
 const $ = id => document.getElementById(id);
 const start = Date.now();
-let count = 0, bt = 0, recent = [], live = false, liveRate = null, liveElapsed = null;
+let count = 0, bt = 0, recent = [], live = false, liveRate = null, liveElapsed = null, gpsOk = false;
 let BOARDS = [];
 
 function fmtElapsed(ms) {
@@ -31,6 +31,14 @@ function render() {
   }
   $('recent-list').innerHTML = recent.slice(0, 7).map(r =>
     '<li><span>' + r.ssid + '</span><span class="band">' + r.band + '</span><span class="rssi">' + r.rssi + '</span></li>').join('');
+  // Pre-drive / in-drive alerts: one line, worst problem first.
+  const alertEl = $('alert');
+  const down = BOARDS.filter(b => !b.ok).length;
+  if (!live) { alertEl.textContent = '⚠ START COMPANION + SHARING'; alertEl.className = 'bad'; }
+  else if (!gpsOk) { alertEl.textContent = '⚠ NO GPS FIX — WAIT BEFORE DRIVING'; alertEl.className = 'warn'; }
+  else if (down) { alertEl.textContent = '⚠ ' + down + ' BOARD DOWN'; alertEl.className = 'warn'; }
+  else if (liveRate === 0) { alertEl.textContent = '⚠ NO NEW NETWORKS — SCANNING?'; alertEl.className = 'warn'; }
+  else { alertEl.textContent = '✓ READY'; alertEl.className = 'good'; }
   $('board-list').innerHTML = BOARDS.map(b =>
     '<li><span>' + b.name + '</span><span class="band">' + b.band + '</span><span class="' + (b.ok ? 'probe-ok' : 'probe-fail') + '">' + (b.ok ? 'LINKED' : 'DOWN') + '</span></li>').join('');
 }
@@ -116,6 +124,7 @@ async function pollRelay() {
       liveElapsed = d.elapsed_s != null ? d.elapsed_s : null;
       if (Array.isArray(d.recent)) recent = d.recent;
       if (Array.isArray(d.boards) && d.boards.length) BOARDS = d.boards;
+      gpsOk = !!d.gps;
       const gps = $('gps');
       gps.textContent = d.gps ? ('GPS LOCK' + (d.speed_mph != null ? ' · ' + d.speed_mph + ' MPH' : '')) : 'NO GPS';
       gps.className = 'pill ' + (d.gps ? 'ok' : 'bad');

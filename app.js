@@ -73,8 +73,8 @@ document.querySelector('.nav-btn').focus();
 // block is itself the answer), and ?probe=<url> override for Tailscale Serve names.
 const params = new URLSearchParams(location.search);
 const TARGETS = [
-  { label: 'cp0 tailnet https', url: 'https://100.79.90.67/' },
-  { label: 'cp0 tailnet http:8080', url: 'http://100.79.90.67:8080/' },
+  { label: 'cp0 Serve status.json', url: 'https://cp0.tail031d66.ts.net/status.json' },
+  { label: 'cp0 tailnet https IP', url: 'https://100.79.90.67/' },
 ];
 if (params.get('probe')) TARGETS.unshift({ label: 'custom probe URL', url: params.get('probe') });
 

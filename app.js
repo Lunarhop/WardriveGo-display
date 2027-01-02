@@ -1,6 +1,6 @@
 // WardriveGo Display HUD — live relay data only; NOT CONNECTED when stale.
 'use strict';
-const HUD_VERSION = 1798848588;
+const HUD_VERSION = 1798853037;
 
 const $ = id => document.getElementById(id);
 const start = Date.now();
@@ -47,7 +47,7 @@ function render() {
     '<li><span>' + b.name + '</span><span class="band">' + b.band + '</span><span class="' + (b.ok ? 'probe-ok' : 'probe-fail') + '">' + (b.ok ? 'LINKED' : 'DOWN') + '</span></li>').join('');
 }
 
-setInterval(render, 2000);
+setInterval(render, 1000);
 render();
 
 // Screen navigation: buttons take focus; Neural Band swipe moves focus, pinch clicks.
@@ -148,7 +148,7 @@ async function pollRelay() {
   }
   render();
 }
-setInterval(pollRelay, 2000);
+setInterval(pollRelay, 1000);
 pollRelay();
 
 // ---- Drive-watch alert overlay (Flock/ALPR/Axon/etc from Quartermaster) ----

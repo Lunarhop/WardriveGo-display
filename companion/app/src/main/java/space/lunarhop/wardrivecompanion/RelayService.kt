@@ -47,6 +47,7 @@ class RelayService : Service() {
     private var gatt: BluetoothGatt? = null
     private var scanning = false
     @Volatile private var running = false
+    private val ignoredAddresses = mutableSetOf<String>()
     @Volatile private var lastFix: Location? = null
     @Volatile private var lastFixAtMs: Long = 0
     private val locationListener = LocationListener { loc ->
@@ -102,6 +103,7 @@ class RelayService : Service() {
             // the status service during GATT discovery.
             val name = result.scanRecord?.deviceName ?: result.device.name ?: return
             if (!name.startsWith("WardriveESP-")) return
+            if (result.device.address in ignoredAddresses) return
             stopScan()
             setStatus("found ${result.device.name ?: result.device.address}, connecting…")
             gatt = result.device.connectGatt(this@RelayService, false, gattCallback)
@@ -149,7 +151,11 @@ class RelayService : Service() {
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
             val ch = g.getService(SERVICE_UUID)?.getCharacteristic(STATUS_UUID)
             if (ch == null) {
-                setStatus("status characteristic not found on Zero")
+                // Another WardriveESP board (watch/ADV/etc), not the Zero.
+                // Ignore it this session and keep searching.
+                ignoredAddresses.add(g.device.address)
+                setStatus("that was ${g.device.name ?: g.device.address}, not the Zero — searching again…")
+                g.disconnect()
                 return
             }
             g.setCharacteristicNotification(ch, true)

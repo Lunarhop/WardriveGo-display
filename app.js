@@ -1,6 +1,6 @@
 // WardriveGo Display HUD — live relay data only; NOT CONNECTED when stale.
 'use strict';
-const HUD_VERSION = 1798847124;
+const HUD_VERSION = 1798848588;
 
 const $ = id => document.getElementById(id);
 const start = Date.now();
@@ -153,7 +153,7 @@ pollRelay();
 
 // ---- Drive-watch alert overlay (Flock/ALPR/Axon/etc from Quartermaster) ----
 const ALERT_ICONS = { flock:'📷', alpr:'📷', camera:'📷', ring:'🔔', axon:'🚔',
-  glasses:'🕶️', drone:'🛸', skimmer:'💳', airtag:'📍', raven:'📡' };
+  glasses:'🕶️', drone:'🛸', skimmer:'💳', airtag:'📍', raven:'📡', adult:'🍆', listener:'🔊', karr:'🚨', mine:'⭐' };
 function renderAlert() {
   const a = live ? alertData : null;
   const screen = $('screen-alert');

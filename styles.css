@@ -56,3 +56,6 @@ nav { display: flex; gap: 12px; margin-top: 14px; }
 #alert-detail { font-size:34px; color:#fff; margin-top:10px; }
 #alert-rssi { font-size:30px; color:#ffb300; margin-top:8px; }
 body.alerting { background:#2a0000; }
+
+@keyframes alert-pulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.18); } }
+#alert-icon { animation: alert-pulse 0.9s ease-in-out infinite; }
